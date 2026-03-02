@@ -1,0 +1,774 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ficha Técnica — Desenvolvimento de Coleções (SEBRAETEC)</title>
+
+  <!-- PDF libs -->
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+
+  <style>
+    :root{
+      --ink:#111;
+      --muted:#6b7280;
+      --line:#d1d5db;
+      --bg:#f6f7fb;
+      --card:#ffffff;
+      --accent:#1f6feb;
+    }
+    *{ box-sizing:border-box; }
+    body{
+      margin:0;
+      background:var(--bg);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      color:var(--ink);
+    }
+    header{
+      padding:16px 18px;
+      border-bottom:1px solid var(--line);
+      background:#fff;
+      position:sticky;
+      top:0;
+      z-index:10;
+    }
+    header .row{
+      display:flex;
+      gap:10px;
+      align-items:center;
+      justify-content:space-between;
+      flex-wrap:wrap;
+    }
+    .brand{
+      font-weight:800;
+      letter-spacing:.3px;
+    }
+    .actions{
+      display:flex;
+      gap:10px;
+      align-items:center;
+      flex-wrap:wrap;
+    }
+    button{
+      border:1px solid var(--line);
+      background:#fff;
+      padding:10px 12px;
+      border-radius:10px;
+      cursor:pointer;
+      font-weight:600;
+    }
+    button.primary{
+      background:var(--accent);
+      color:#fff;
+      border-color:transparent;
+    }
+    button.danger{
+      background:#ef4444;
+      color:#fff;
+      border-color:transparent;
+    }
+    button:disabled{ opacity:.6; cursor:not-allowed; }
+
+    main{ padding:18px; display:flex; justify-content:center; }
+    .wrap{ width:min(1100px, 100%); }
+
+    /* Área imprimível (vai pro PDF) */
+    .sheet{
+      background:var(--card);
+      border:1px solid var(--line);
+      border-radius:14px;
+      overflow:hidden;
+      box-shadow:0 10px 25px rgba(0,0,0,.06);
+    }
+    .sheet-top{
+      padding:14px 16px;
+      border-bottom:1px solid var(--line);
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+    }
+    .sheet-top h1{
+      margin:0;
+      font-size:16px;
+      letter-spacing:.4px;
+    }
+    .sheet-top small{ color:var(--muted); }
+
+    .grid{
+      display:grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap:0;
+      border-bottom:1px solid var(--line);
+    }
+    .col{
+      padding:14px;
+      border-right:1px solid var(--line);
+    }
+    .col:last-child{ border-right:none; }
+
+    .section-title{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      margin-bottom:10px;
+      gap:10px;
+    }
+    .section-title strong{
+      font-size:12px;
+      letter-spacing:.8px;
+    }
+    .hint{ color:var(--muted); font-size:12px; }
+
+    /* Desenho plano */
+    .drop{
+      border:2px dashed var(--line);
+      border-radius:14px;
+      height:320px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:12px;
+      position:relative;
+      background:#fbfbfd;
+      overflow:hidden;
+    }
+    .drop input{
+      position:absolute;
+      inset:0;
+      opacity:0;
+      cursor:pointer;
+    }
+    .drop .ph{
+      text-align:center;
+      color:var(--muted);
+      font-size:13px;
+      line-height:1.35;
+    }
+    #preview{
+      width:100%;
+      height:100%;
+      object-fit:contain;
+      display:none;
+      background:#fff;
+      border-radius:10px;
+    }
+
+    /* Form layout */
+    .form{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:10px;
+    }
+    .field{
+      display:flex;
+      flex-direction:column;
+      gap:6px;
+    }
+    .field label{
+      font-size:12px;
+      color:#111;
+      font-weight:700;
+      letter-spacing:.2px;
+    }
+    .field input, .field textarea{
+      border:1px solid var(--line);
+      border-radius:10px;
+      padding:10px 10px;
+      font-size:14px;
+      outline:none;
+      background:#fff;
+    }
+    .field textarea{
+      min-height:110px;
+      resize:vertical;
+      grid-column: 1 / -1;
+    }
+    .field.full{ grid-column:1 / -1; }
+
+    /* Cores + tamanhos */
+    .mini-panels{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:12px;
+      margin-top:12px;
+    }
+    .panel{
+      border:1px solid var(--line);
+      border-radius:12px;
+      padding:10px;
+      background:#fff;
+    }
+    .panel h3{
+      margin:0 0 10px 0;
+      font-size:12px;
+      letter-spacing:.7px;
+    }
+    .swatches{
+      display:grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap:10px;
+    }
+    .swatch{
+      border:1px solid var(--line);
+      border-radius:10px;
+      height:44px;
+      cursor:pointer;
+      position:relative;
+      overflow:hidden;
+      background: linear-gradient(135deg, #fff, #f1f5f9);
+    }
+    .swatch span{
+      position:absolute;
+      bottom:6px;
+      right:8px;
+      font-size:10px;
+      color:rgba(0,0,0,.55);
+      background:rgba(255,255,255,.8);
+      padding:2px 6px;
+      border-radius:999px;
+      border:1px solid rgba(0,0,0,.06);
+    }
+    .swatch input[type="color"]{
+      position:absolute;
+      inset:0;
+      opacity:0;
+      cursor:pointer;
+    }
+
+    .sizes{
+      display:flex;
+      flex-wrap:wrap;
+      gap:10px;
+    }
+    .chip{
+      border:1px solid var(--line);
+      border-radius:999px;
+      padding:7px 10px;
+      display:flex;
+      align-items:center;
+      gap:8px;
+      cursor:pointer;
+      user-select:none;
+      background:#fff;
+      font-weight:600;
+      font-size:13px;
+    }
+    .chip input{ accent-color:var(--accent); }
+
+    /* Materiais */
+    .materials{
+      padding:14px;
+    }
+    .materials-top{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      flex-wrap:wrap;
+      margin-bottom:10px;
+    }
+    table{
+      width:100%;
+      border-collapse:separate;
+      border-spacing:0;
+      overflow:hidden;
+      border:1px solid var(--line);
+      border-radius:12px;
+      background:#fff;
+    }
+    th, td{
+      border-bottom:1px solid var(--line);
+      padding:10px;
+      font-size:13px;
+      vertical-align:middle;
+    }
+    th{
+      text-align:left;
+      background:#f8fafc;
+      font-size:12px;
+      letter-spacing:.5px;
+    }
+    tr:last-child td{ border-bottom:none; }
+    td input{
+      width:100%;
+      border:1px solid var(--line);
+      border-radius:10px;
+      padding:8px 9px;
+      font-size:13px;
+      outline:none;
+      background:#fff;
+    }
+    td .rowbtn{
+      display:flex;
+      gap:6px;
+      justify-content:flex-end;
+    }
+    .tiny{
+      padding:8px 10px;
+      border-radius:10px;
+      font-size:12px;
+    }
+
+    .totals{
+      display:grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap:10px;
+      margin-top:12px;
+    }
+    .total-box{
+      border:1px solid var(--line);
+      border-radius:12px;
+      padding:10px 12px;
+      background:#fff;
+    }
+    .total-box .k{
+      font-size:12px;
+      letter-spacing:.6px;
+      font-weight:800;
+      margin-bottom:6px;
+    }
+    .total-box .v{
+      font-size:18px;
+      font-weight:900;
+    }
+    .footer-note{
+      padding:12px 14px;
+      border-top:1px solid var(--line);
+      color:var(--muted);
+      font-size:12px;
+      display:flex;
+      justify-content:space-between;
+      gap:10px;
+      flex-wrap:wrap;
+    }
+
+    /* Para PDF ficar bonitinho */
+    @media print {
+      header, .no-print { display:none !important; }
+      body{ background:#fff; }
+      .sheet{ box-shadow:none; border:none; }
+      main{ padding:0; }
+      .wrap{ width:100%; }
+    }
+  </style>
+</head>
+
+<body>
+<header class="no-print">
+  <div class="row">
+    <div>
+      <div class="brand">Ficha Técnica — Desenvolvimento de Coleções</div>
+      <div style="color:var(--muted); font-size:12px;">Modelo para relatório SEBRAETEC (ajustável)</div>
+    </div>
+    <div class="actions">
+      <button id="btnAddRow">+ Adicionar material</button>
+      <button class="primary" id="btnPdf">Salvar como PDF</button>
+      <button class="danger" id="btnClear">Limpar</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <!-- Tudo dentro desse #printArea vai pro PDF -->
+    <div class="sheet" id="printArea">
+      <div class="sheet-top">
+        <h1>EMPRESA — <span id="empresaTitle">FICHA TÉCNICA</span></h1>
+        <small id="pageInfo">(1/1)</small>
+      </div>
+
+      <div class="grid">
+        <!-- Esquerda -->
+        <div class="col">
+          <div class="section-title">
+            <strong>DESENHO PLANO</strong>
+            <span class="hint">Clique para enviar (frente e costas)</span>
+          </div>
+
+          <div class="drop" id="dropBox">
+            <input type="file" id="imgInput" accept="image/*" />
+            <div class="ph" id="placeholder">
+              <div style="font-size:30px;">🖼️</div>
+              <div><b>Clique</b> ou arraste uma imagem</div>
+              <div style="font-size:12px; margin-top:4px;">(PNG/JPG) — será inserida na ficha</div>
+            </div>
+            <img id="preview" alt="Prévia do desenho" />
+          </div>
+        </div>
+
+        <!-- Direita -->
+        <div class="col">
+          <div class="form">
+            <div class="field">
+              <label>Referência</label>
+              <input id="ref" placeholder="Ex: 01" />
+            </div>
+            <div class="field">
+              <label>Peça</label>
+              <input id="peca" placeholder="Ex: Polo adulto fem" />
+            </div>
+
+            <div class="field">
+              <label>Data</label>
+              <input id="data" placeholder="Ex: 2026-03-02" />
+            </div>
+            <div class="field">
+              <label>Estilista</label>
+              <input id="estilista" placeholder="Ex: Dayane Rodrigues" />
+            </div>
+
+            <div class="field">
+              <label>Tamanhos (texto)</label>
+              <input id="tamanhosTxt" placeholder="Ex: PP-P-M-G-GG" />
+            </div>
+            <div class="field">
+              <label>Coleção</label>
+              <input id="colecao" placeholder="Ex: Verão 2026" />
+            </div>
+
+            <div class="field">
+              <label>Modelista</label>
+              <input id="modelista" placeholder="Ex: Dayane" />
+            </div>
+            <div class="field">
+              <label>Pilotista</label>
+              <input id="pilotista" placeholder="Ex: Patrícia" />
+            </div>
+
+            <div class="field full">
+              <label>Descrição</label>
+              <textarea id="descricao" placeholder="Descreva a peça..."></textarea>
+            </div>
+          </div>
+
+          <div class="mini-panels">
+            <div class="panel">
+              <h3>CORES</h3>
+              <div class="swatches" id="swatches">
+                <!-- 4 opções -->
+              </div>
+              <div class="hint" style="margin-top:8px;">
+                Clique no quadrado para abrir a paleta.
+              </div>
+            </div>
+
+            <div class="panel">
+              <h3>TAMANHOS</h3>
+              <div class="sizes" id="sizeChecks">
+                <!-- multi-select -->
+              </div>
+              <div class="hint" style="margin-top:8px;">
+                Pode marcar mais de um (vai pro PDF).
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Materiais -->
+      <div class="materials">
+        <div class="materials-top">
+          <div>
+            <div style="font-weight:900; letter-spacing:.6px;">MATERIAIS</div>
+            <div class="hint">Tabela dinâmica (quantidade × preço)</div>
+          </div>
+          <div class="no-print">
+            <button class="tiny" id="btnAddRow2">+ Adicionar</button>
+          </div>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th style="width:110px;">Referência</th>
+              <th>Descrição</th>
+              <th style="width:130px;">Cor</th>
+              <th style="width:120px;">Quantidade</th>
+              <th style="width:130px;">Preço (R$)</th>
+              <th style="width:180px;">Fornecedor</th>
+              <th class="no-print" style="width:120px; text-align:right;">Ações</th>
+            </tr>
+          </thead>
+          <tbody id="matBody"></tbody>
+        </table>
+
+        <div class="totals">
+          <div class="total-box">
+            <div class="k">CUSTO ESTIMADO</div>
+            <div class="v" id="custoEstimado">R$ 0,00</div>
+          </div>
+          <div class="total-box">
+            <div class="k">CUSTO REAL</div>
+            <div class="v" id="custoReal">R$ 0,00</div>
+          </div>
+          <div class="total-box">
+            <div class="k">PREÇO</div>
+            <div class="v" id="precoFinal">R$ 0,00</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer-note">
+        <div>Gerado para relatório de Desenvolvimento de Coleções (SEBRAETEC).</div>
+        <div id="timestamp"></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+  // ---------- Helpers ----------
+  const moneyBR = (n) =>
+    (Number.isFinite(n) ? n : 0).toLocaleString("pt-BR", { style:"currency", currency:"BRL" });
+
+  const qs = (id) => document.getElementById(id);
+
+  // ---------- Cores (4 opções) ----------
+  const swatchesEl = qs("swatches");
+  const defaultColors = ["#111827", "#1f6feb", "#ef4444", "#22c55e"];
+
+  function createSwatch(idx, initial){
+    const sw = document.createElement("div");
+    sw.className = "swatch";
+    sw.style.background = initial;
+
+    const code = document.createElement("span");
+    code.textContent = initial.toUpperCase();
+
+    const input = document.createElement("input");
+    input.type = "color";
+    input.value = initial;
+
+    input.addEventListener("input", (e) => {
+      sw.style.background = e.target.value;
+      code.textContent = e.target.value.toUpperCase();
+    });
+
+    sw.appendChild(code);
+    sw.appendChild(input);
+    return sw;
+  }
+
+  defaultColors.forEach((c, i) => swatchesEl.appendChild(createSwatch(i, c)));
+
+  // ---------- Tamanhos (multi-select) ----------
+  const sizesEl = qs("sizeChecks");
+  const sizes = ["PP", "P", "M", "G", "GG", "XG"];
+
+  sizes.forEach(s => {
+    const lbl = document.createElement("label");
+    lbl.className = "chip";
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.value = s;
+    const txt = document.createElement("span");
+    txt.textContent = s;
+    lbl.appendChild(cb);
+    lbl.appendChild(txt);
+    sizesEl.appendChild(lbl);
+  });
+
+  // ---------- Upload imagem ----------
+  const imgInput = qs("imgInput");
+  const preview = qs("preview");
+  const placeholder = qs("placeholder");
+
+  imgInput.addEventListener("change", () => {
+    const file = imgInput.files?.[0];
+    if(!file) return;
+    const url = URL.createObjectURL(file);
+    preview.src = url;
+    preview.style.display = "block";
+    placeholder.style.display = "none";
+  });
+
+  // Drag & drop opcional
+  const dropBox = qs("dropBox");
+  ["dragenter","dragover"].forEach(ev =>
+    dropBox.addEventListener(ev, (e)=>{ e.preventDefault(); dropBox.style.borderColor = "#94a3b8"; })
+  );
+  ["dragleave","drop"].forEach(ev =>
+    dropBox.addEventListener(ev, (e)=>{ e.preventDefault(); dropBox.style.borderColor = ""; })
+  );
+  dropBox.addEventListener("drop", (e)=>{
+    const file = e.dataTransfer.files?.[0];
+    if(!file) return;
+    imgInput.files = e.dataTransfer.files;
+    const url = URL.createObjectURL(file);
+    preview.src = url;
+    preview.style.display = "block";
+    placeholder.style.display = "none";
+  });
+
+  // ---------- Materiais (linhas dinâmicas) ----------
+  const matBody = qs("matBody");
+
+  function rowTemplate(){
+    const tr = document.createElement("tr");
+
+    const cols = [
+      {key:"ref", ph:"Ref."},
+      {key:"desc", ph:"Descrição"},
+      {key:"cor", ph:"Cor"},
+      {key:"qtd", ph:"Qtd", type:"number"},
+      {key:"preco", ph:"Preço", type:"number"},
+      {key:"forn", ph:"Fornecedor"},
+    ];
+
+    cols.forEach(c => {
+      const td = document.createElement("td");
+      const inp = document.createElement("input");
+      inp.placeholder = c.ph;
+      inp.dataset.key = c.key;
+      if(c.type) {
+        inp.type = c.type;
+        inp.step = "0.01";
+        inp.min = "0";
+      }
+      inp.addEventListener("input", recalcTotals);
+      td.appendChild(inp);
+      tr.appendChild(td);
+    });
+
+    // Ações
+    const tdAct = document.createElement("td");
+    tdAct.className = "no-print";
+    tdAct.style.textAlign = "right";
+
+    const wrap = document.createElement("div");
+    wrap.className = "rowbtn";
+
+    const btnDel = document.createElement("button");
+    btnDel.className = "tiny danger";
+    btnDel.textContent = "Remover";
+    btnDel.addEventListener("click", () => {
+      tr.remove();
+      recalcTotals();
+    });
+
+    wrap.appendChild(btnDel);
+    tdAct.appendChild(wrap);
+    tr.appendChild(tdAct);
+
+    return tr;
+  }
+
+  function addRow(){
+    matBody.appendChild(rowTemplate());
+  }
+
+  // Começa com 4 linhas (igual seu modelo)
+  for(let i=0;i<4;i++) addRow();
+
+  qs("btnAddRow").addEventListener("click", addRow);
+  qs("btnAddRow2").addEventListener("click", addRow);
+
+  // ---------- Totais ----------
+  function recalcTotals(){
+    let custo = 0;
+    const rows = [...matBody.querySelectorAll("tr")];
+
+    rows.forEach(tr => {
+      const qtd = parseFloat(tr.querySelector('input[data-key="qtd"]').value || "0");
+      const preco = parseFloat(tr.querySelector('input[data-key="preco"]').value || "0");
+      custo += (qtd * preco);
+    });
+
+    // Regras simples (ajuste como quiser)
+    const custoEstimado = custo;
+    const custoReal = custo; // se quiser separar, cria outra coluna depois
+    const markup = 2.2;      // ex.: multiplica pra sugerir preço
+
+    qs("custoEstimado").textContent = moneyBR(custoEstimado);
+    qs("custoReal").textContent = moneyBR(custoReal);
+    qs("precoFinal").textContent = moneyBR(custoReal * markup);
+  }
+  recalcTotals();
+
+  // ---------- PDF ----------
+  async function savePDF(){
+    const btn = qs("btnPdf");
+    btn.disabled = true;
+    btn.textContent = "Gerando PDF...";
+
+    const area = qs("printArea");
+    const ts = new Date();
+    qs("timestamp").textContent = ts.toLocaleString("pt-BR");
+
+    // aumenta a escala pra ficar mais nítido
+    const canvas = await html2canvas(area, {
+      scale: 2,
+      useCORS: true,
+      backgroundColor: "#ffffff"
+    });
+
+    const imgData = canvas.toDataURL("image/png");
+    const { jsPDF } = window.jspdf;
+
+    // A4 retrato
+    const pdf = new jsPDF("p", "mm", "a4");
+    const pageW = pdf.internal.pageSize.getWidth();
+    const pageH = pdf.internal.pageSize.getHeight();
+
+    // calcula proporção pra caber na página
+    const imgW = pageW;
+    const imgH = canvas.height * (imgW / canvas.width);
+
+    // se ficar maior que A4, cria páginas extras
+    let y = 0;
+    let heightLeft = imgH;
+
+    pdf.addImage(imgData, "PNG", 0, y, imgW, imgH);
+    heightLeft -= pageH;
+
+    while (heightLeft > 0) {
+      pdf.addPage();
+      y = - (imgH - heightLeft);
+      pdf.addImage(imgData, "PNG", 0, y, imgW, imgH);
+      heightLeft -= pageH;
+    }
+
+    const ref = (qs("ref").value || "ficha").trim().replace(/\s+/g,"-");
+    pdf.save(`ficha-tecnica-${ref}.pdf`);
+
+    btn.disabled = false;
+    btn.textContent = "Salvar como PDF";
+  }
+
+  qs("btnPdf").addEventListener("click", savePDF);
+
+  // ---------- Limpar ----------
+  qs("btnClear").addEventListener("click", () => {
+    if(!confirm("Limpar a ficha inteira?")) return;
+
+    ["ref","peca","data","estilista","tamanhosTxt","colecao","modelista","pilotista","descricao"].forEach(id => qs(id).value = "");
+    preview.src = "";
+    preview.style.display = "none";
+    placeholder.style.display = "block";
+    imgInput.value = "";
+
+    // reset cores
+    [...swatchesEl.querySelectorAll(".swatch")].forEach((sw, i) => {
+      const input = sw.querySelector('input[type="color"]');
+      const span = sw.querySelector("span");
+      input.value = defaultColors[i];
+      sw.style.background = defaultColors[i];
+      span.textContent = defaultColors[i].toUpperCase();
+    });
+
+    // reset tamanhos
+    [...sizesEl.querySelectorAll('input[type="checkbox"]')].forEach(cb => cb.checked = false);
+
+    // reset materiais
+    matBody.innerHTML = "";
+    for(let i=0;i<4;i++) addRow();
+    recalcTotals();
+  });
+
+  // timestamp inicial (aparece no PDF)
+  qs("timestamp").textContent = new Date().toLocaleString("pt-BR");
+</script>
+</body>
+</html>
